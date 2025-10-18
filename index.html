@@ -1,0 +1,167 @@
+            <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Emilio Jacinto NHS - Academic Tracker</title>
+  <link rel="icon" type="image/png" href="logo.png"/>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <link rel="stylesheet" href="styles.css" />
+  <!-- jsPDF for PDF generation (used by admin to send grade PDFs) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="School Logo" />
+    <h1>Emilio Jacinto NHS - Academic Tracker</h1>
+    <!-- header actions removed: use center hud controls for Login/Signup -->
+  </header>
+
+  <main>
+    <!-- Home -->
+    <section class="container" id="home">
+      <h2>Welcome to Academic Tracking System</h2>
+      <p>
+        <b>Admins</b> and <b>Parents</b> (Grade 11 - 12 CCS only) can track and manage student performance.
+        <span class="muted">Restricted access for Grade 11 &amp; 12 CCS learners.</span>
+      </p>
+
+      <div class="hud-boxes">
+        <div class="hud-box">
+          <h3>Login</h3>
+          <button id="openLoginTypeBtn"><i class="fas fa-sign-in-alt"></i> Login / Parent</button>
+        </div>
+        <div class="hud-box">
+          <h3>Signup (Parents)</h3>
+          <button id="signupWithGoogleBtn"><i class="fab fa-google"></i> Signup</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dashboard -->
+    <section id="dashboard">
+      <div class="dash-header">
+        <h2 id="dashboardTitle">Dashboard</h2>
+        <div id="dashActions"></div>
+      </div>
+      <div id="dashboardLayout" style="display:flex;gap:16px;align-items:flex-start;">
+        <nav id="adminSidebar" style="min-width:220px;"></nav>
+        <div id="dashboardContent" style="flex:1;"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Notifications -->
+  <div id="notifArea" style="display:none;"></div>
+
+  <!-- Admin Modal -->
+  <div id="adminModal" class="modal">
+    <div id="adminModalContent" class="modal-content">
+      <button id="closeAdminModal" class="modal-close">&times;</button>
+      <img src="logo.png" alt="Logo" class="modal-logo">
+      <h2>Admin Login</h2>
+      <form id="adminLoginForm" class="stack">
+        <input type="text" id="adminUsername" placeholder="Username" required>
+        <input type="password" id="adminPassword" placeholder="Password" required>
+        <button type="submit">Login</button>
+      </form>
+      <div id="adminLoginError" class="error"></div>
+    </div>
+  </div>
+
+  <!-- Parent Link Modal -->
+  <div id="parentLinkModal" class="modal">
+    <div id="parentLinkModalContent" class="modal-content">
+      <button id="closeParentLinkModal" class="modal-close">&times;</button>
+      <h2>Link Your Children</h2>
+      <p class="muted">Paste the code(s) given by your teacher to link your child(ren).</p>
+      <div id="childLinkInputs">
+        <div class="child-link-row"><input type="text" class="childLinkInput" placeholder="Paste code here..." /></div>
+      </div>
+      <div class="modal-actions">
+        <button id="addChildLinkBtn" class="outline">+ Add Another</button>
+        <button id="submitChildLinksBtn">Link Children</button>
+      </div>
+    </div>
+
+      <!-- Parent Message Modal -->
+      <div id="parentMessageModal" class="modal">
+        <div id="parentMessageModalContent" class="modal-content">
+          <button id="closeParentMessageModal" class="modal-close">&times;</button>
+          <h2>Message Admin</h2>
+          <p class="muted">Ask admin for your child's grades. Attach child code(s) and a message.</p>
+          <div class="stack">
+            <label for="pmChildSelect">Child Code (linked):</label>
+            <select id="pmChildSelect"></select>
+            <textarea id="pmMessageText" placeholder="Write your message..." rows="5"></textarea>
+            <div class="modal-actions">
+              <button id="pmSendBtn">Send Message</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Student Detail Modal (admin) -->
+      <div id="studentDetailModal" class="modal">
+        <div id="studentDetailModalContent" class="modal-content">
+          <button id="closeStudentDetailModal" class="modal-close">&times;</button>
+          <h2 id="studentDetailTitle">Student Details</h2>
+          <div id="studentSubjectsList"></div>
+          <div class="stack">
+            <input type="text" id="newSubjectTitle" placeholder="Subject title (e.g. Math)" />
+            <input type="text" id="newSubjectGrade" placeholder="Grade (e.g. 88)" />
+            <div class="modal-actions"><button id="addSubjectBtn">Add Subject Grade</button></div>
+          </div>
+        </div>
+      </div>
+  </div>
+
+  <!-- Login Type Modal -->
+  <div id="loginTypeModal" class="modal">
+    <div id="loginTypeModalContent" class="modal-content">
+      <button id="closeLoginTypeModal" class="modal-close">&times;</button>
+      <h2>Choose Login Type</h2>
+      <div class="stack">
+        <button id="loginAsParent">Login as Parent</button>
+        <button id="loginAsAdmin">Login as Admin</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Learner Modal -->
+  <!-- Add Learner Modal is injected dynamically for admin users -->
+
+  <!-- Learner Card Template -->
+  <template id="learnerCardTemplate">
+    <div class="card learner-card">
+      <div class="card-head">
+        <div>
+          <div class="learner-name"></div>
+          <div class="learner-meta muted"></div>
+        </div>
+        <div class="card-actions">
+          <button class="toggle-table-btn" title="Show/Hide Tests"><i class="fas fa-chevron-down"></i></button>
+          <button class="delete-learner danger" title="Delete"><i class="fas fa-trash"></i></button>
+        </div>
+      </div>
+      <div class="card-body learner-body" style="display:none;">
+        <div class="add-test-row input-row">
+          <input type="text" class="test-name-input" placeholder="Test name" />
+          <input type="number" min="0" max="100" class="test-score-input" placeholder="Score" />
+          <button class="add-test-btn">Add</button>
+        </div>
+        <div class="tests-table-wrap">
+          <table class="tests-table">
+            <thead><tr><th>Test</th><th>Score</th><th>Actions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
